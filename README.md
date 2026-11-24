@@ -26,13 +26,28 @@
 
 ## 二、目录约定
 
-| 目录 | 放什么 | 负责人 |
+| 目录 | 放什么 | 谁能改 |
 |---|---|---|
-| `data/` | 《三国演义》纯文本、`sanguo_chunks.csv`、`questions.csv`、`sample100.csv` | 谢炜健 |
+| `data/` | 原文 txt、`sanguo_chunks.csv`、`sample100.csv`、`questions.csv`、`noise/`（W2）、`xiyou_chunks.csv`（W3） | 谢炜健（`noise/` 钟焕兴可加） |
+| `src/` | **所有代码**：切分、建索引、检索、生成、噪声、评分 | 各自只改自己的文件 |
 | `outputs/` | 18 个答案文件 `R01…R18` | 钟焕兴 |
+| `eval/` | `recall_report.txt`、`scoresheet.csv`、`kappa_report.txt` | 周浩、王鑫淮 |
 | `screenshots/` | 四张必备截图 | 各自截 |
-| `docs/` | 任务单、实验矩阵与结果表、开题报告 | 组长 |
-| 根目录 | 只有这个 README 和 `.gitignore` | 组长 |
+| `docs/` | 任务单、四周计划、实验矩阵与结果表、开题报告、周报 | 组长 |
+
+根目录只放 README 和 `.gitignore`，不要往根目录扔文件。
+
+### 每个人具体放哪（对照这张表，别问）
+
+| 人 | 代码（`src/`） | 产物落在哪 |
+|---|---|---|
+| **谢炜健** | `data_build.py`（切分 + 元数据 + 校验） | `data/`：`sanguo.txt`、`sanguo_chunks.csv`、`sample100.csv`、`questions.csv`、W3 的 `xiyou_chunks.csv` |
+| **周浩** | `build_index.py`、`retriever.py`、`calc_recall.py` | `eval/recall_report.txt`、`screenshots/top3_*.png` |
+| **钟焕兴** | `prompt_templates.md`、`run_llm.py`、`make_noise.py` | `outputs/R01…R18`、`data/noise/`（W2）、`screenshots/compare_*.png` |
+| **王鑫淮** | `blind_eval.py`、`kappa.py` | `eval/scoresheet.csv`、`eval/kappa_report.txt` |
+| **简俊腾** | 不写代码，审 | `docs/`：Excel 填数、`docs/周报_W1.md` 等 |
+
+代码文件名用英文、不带空格；数据文件名照抄上面的写法，别自己发明。
 
 ---
 
