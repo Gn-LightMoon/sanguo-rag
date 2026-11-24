@@ -155,17 +155,23 @@ git checkout -- .
 
 ---
 
-## 九、本周（W1）的每日节奏
+## 九、本周（W1）的顺序与交付
 
-| 时间 | 谁 | 交什么 |
+**不卡钟点，只卡一件事：周日晚 20:00 之前，下面五件事全部做完。**
+
+| 顺序 | 谁 | 交什么 |
 |---|---|---|
-| 周一 20:00 | 谢炜健 | `data/sample100.csv` |
-| 周二 | 谢炜健 | `data/sanguo_chunks.csv`（全量冻结） |
-| 周三 18:00 | 周浩 / 钟焕兴 | `retrieval/recall_report.txt` / 18 个答案 |
-| 周三 20:00 | 王鑫淮 | 盲评版 + 三人开打 |
-| 周四 22:00 | 王鑫淮 | 打完 + Kappa |
-| 周五 20:00 | 组长 | 对比表 + 判定 A/B/C/D |
+| 1 | 谢炜健 | 跑 `python src/data_build.py --input data/sanguo.txt`，产出 `data/sanguo_chunks.csv` + `sample100.csv` + `questions.csv` |
+| 2 | 周浩 | `eval/recall_report.txt`（Recall@3/5、MRR、选型结论） |
+| 3 | 钟焕兴 | `outputs/` 里 18 条 |
+| 4 | 王鑫淮 | `eval/scoresheet.csv` + `kappa_report.txt` |
+| 5 | 简俊腾 | 对比表填满 + 判定 A/B/C/D + `docs/周报_W1.md` |
 
-后面三周的节奏见 `docs/四周计划.md`。
+**第 1 步的脚本已经写好了**，在 `src/data_build.py`：把 TXT 放到 `data/sanguo.txt`，跑一条命令就能出全量 chunk（自动校验字数、重叠和回溯）。谢炜健只要检查 + 填 `questions.csv` 的 gold 段号。
 
-每一步具体怎么做，看 `docs/任务单_组员版.docx`（一人一页，翻到自己那页）。
+顺序不能倒：没有语料就没有索引，没有索引就没有答案，没有答案就没法打分。
+**但同一个人卡住时，其他人可以先并行准备**（周浩拿样例数据调试、钟焕兴用硬编码段落调 prompt）。
+
+周六晚上自己看一眼：五件事里还差几件？差两件以上，就按计划里的降级方案砍 k=5。
+
+后三周见 `docs/四周计划.md`。每一步具体怎么做，看 `docs/任务单_组员版.docx`（一人一页）。
