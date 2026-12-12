@@ -36,3 +36,4 @@ cache/
 *.log
 *.tmp
 tmp/
+_repo/
