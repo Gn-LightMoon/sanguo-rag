@@ -54,7 +54,7 @@ OUTPUT_DIR = PROJECT_ROOT / "outputs"
 LOG_PATH = OUTPUT_DIR / "_run_log.jsonl"
 
 SEED = 42
-MAX_NEW_TOKENS = 200
+MAX_NEW_TOKENS = 220
 DEFAULT_LLM = "Qwen/Qwen2-0.5B-Instruct"
 DEFAULT_RETRIEVER_MODEL = "BAAI/bge-small-zh-v1.5"
 
@@ -77,6 +77,10 @@ PROMPT_TEMPLATE = """你是《三国演义》的阅读助手。
 
 【参考资料】
 {context_block}
+
+【示例】
+问题：吕布最后死在谁手里？
+答案：曹操下令将吕布缢死。（依据 019-08）
 
 【问题】
 {question}
@@ -173,7 +177,8 @@ def generate(torch, tokenizer, model, prompt: str, device: str) -> str:
             max_new_tokens=MAX_NEW_TOKENS,
             do_sample=False,          # temperature = 0
             num_beams=1,
-            repetition_penalty=1.05,
+            repetition_penalty=1.15,
+            no_repeat_ngram_size=4,
             pad_token_id=tokenizer.eos_token_id,
         )
     generated = output[0][inputs["input_ids"].shape[1]:]
