@@ -31,10 +31,6 @@
 【参考资料】
 {context_block}
 
-【示例】
-问题：吕布最后死在谁手里？
-答案：曹操下令将吕布缢死。（依据 019-08）
-
 【问题】
 {question}
 
@@ -71,9 +67,7 @@
 |---|---|
 | temperature | 0（`do_sample=False`） |
 | 随机种子 | 42 |
-| max_new_tokens | 220 |
-| repetition_penalty | 1.15 |
-| no_repeat_ngram_size | 4 |
+| max_new_tokens | 200 |
 | 检索 k | 3 / 5 |
 | 向量模型 | BAAI/bge-small-zh-v1.5 |
 | 生成模型 | Qwen/Qwen2-0.5B-Instruct |
