@@ -16,12 +16,17 @@ from __future__ import annotations
 
 import argparse
 import csv
+import json
 import sys
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Iterable
 
-from build_index import build_index
+from build_index import (
+    DEFAULT_EMBEDDING_TEXT_MODE,
+    EMBEDDING_TEXT_MODES,
+    build_index,
+)
 from retriever import (
     PROJECT_ROOT,
     Retriever,
@@ -114,6 +119,24 @@ def _recall_at(ranked_ids: Iterable[str], gold: set[str], k: int) -> float:
     return len(top.intersection(gold)) / len(gold)
 
 
+def index_matches_config(
+    index_dir: Path,
+    model_name: str,
+    text_mode: str,
+) -> bool:
+    """Treat old caches without text_mode as v1 body-only indexes."""
+    metadata_path = index_dir / "metadata.json"
+    if not metadata_path.is_file():
+        return False
+    try:
+        metadata = json.loads(metadata_path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return False
+    indexed_mode = str(metadata.get("text_mode") or "body")
+    indexed_model = resolve_model_name(str(metadata.get("model_name", "")))
+    return indexed_model == model_name and indexed_mode == text_mode
+
+
 def score_retrieval(
     model_name: str,
     questions: list[Question],
@@ -175,7 +198,11 @@ def _pct(value: float) -> str:
     return f"{value * 100:.2f}%"
 
 
-def render_report(scores: list[ModelScore], chunk_count: int) -> tuple[str, ModelScore]:
+def render_report(
+    scores: list[ModelScore],
+    chunk_count: int,
+    text_mode: str = DEFAULT_EMBEDDING_TEXT_MODE,
+) -> tuple[str, ModelScore]:
     ranked_models = sorted(
         scores,
         key=lambda score: (score.recall_at_3, score.mrr, score.recall_at_5),
@@ -190,6 +217,7 @@ def render_report(scores: list[ModelScore], chunk_count: int) -> tuple[str, Mode
         "",
         f"语料 chunk 数：{chunk_count}",
         f"评测题数：{len(chosen.questions)}",
+        f"被编码文本：{text_mode}",
         "相似度：余弦相似度（向量已 L2 归一化）",
         "Recall@k：先逐题计算 gold 命中比例，再对 6 题取宏平均。",
         "Hit@k：只要前 k 段至少命中 1 个 gold，该题记为 1。",
@@ -371,6 +399,12 @@ def _build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--index-root", default=None)
     parser.add_argument("--device", default="cpu")
     parser.add_argument("--batch-size", type=int, default=32)
+    parser.add_argument(
+        "--embedding-text",
+        choices=EMBEDDING_TEXT_MODES,
+        default=DEFAULT_EMBEDDING_TEXT_MODE,
+        help="建索引时编码的文本：body=仅正文；title_body=【回目】+正文",
+    )
     parser.add_argument("--report", default=None)
     parser.add_argument("--screenshot", default=None)
     parser.add_argument("--local-files-only", action="store_true")
@@ -422,7 +456,10 @@ def main() -> None:
                 index_dir / "chunks.csv",
                 index_dir / "metadata.json",
             )
-            if not all(path.is_file() for path in required):
+            index_ready = all(path.is_file() for path in required) and (
+                index_matches_config(index_dir, model_name, args.embedding_text)
+            )
+            if not index_ready:
                 print(f"[建索引] {model_name}")
                 build_index(
                     chunks_path=chunks_path,
@@ -431,6 +468,7 @@ def main() -> None:
                     batch_size=args.batch_size,
                     device=args.device,
                     local_files_only=args.local_files_only,
+                    text_mode=args.embedding_text,
                 )
             print(f"[评测] {model_name}")
             retriever = Retriever(
@@ -454,7 +492,11 @@ def main() -> None:
                 f"Recall@5={_pct(score.recall_at_5)}  MRR={score.mrr:.4f}"
             )
 
-        report, chosen = render_report(scores, chunk_count)
+        report, chosen = render_report(
+            scores,
+            chunk_count,
+            text_mode=args.embedding_text,
+        )
         report_path.parent.mkdir(parents=True, exist_ok=True)
         report_path.write_text(report, encoding="utf-8")
         print(f"[报告] {report_path}")
