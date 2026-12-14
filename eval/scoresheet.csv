@@ -1,19 +1,19 @@
 ﻿file,question_id,condition,judge_a,judge_b,judge_c,correctness,citation_ok,hallucination,notes
-R01_Q1_base.txt,Q1,Baseline,,,,,,,
-R02_Q1_RAG_k3.txt,Q1,RAG k=3,,,,,,,
-R03_Q1_RAG_k5.txt,Q1,RAG k=5,,,,,,,
-R04_Q2_base.txt,Q2,Baseline,,,,,,,
-R05_Q2_RAG_k3.txt,Q2,RAG k=3,,,,,,,
-R06_Q2_RAG_k5.txt,Q2,RAG k=5,,,,,,,
-R07_Q3_base.txt,Q3,Baseline,,,,,,,
-R08_Q3_RAG_k3.txt,Q3,RAG k=3,,,,,,,
-R09_Q3_RAG_k5.txt,Q3,RAG k=5,,,,,,,
-R10_Q4_base.txt,Q4,Baseline,,,,,,,
-R11_Q4_RAG_k3.txt,Q4,RAG k=3,,,,,,,
-R12_Q4_RAG_k5.txt,Q4,RAG k=5,,,,,,,
-R13_Q5_base.txt,Q5,Baseline,,,,,,,
-R14_Q5_RAG_k3.txt,Q5,RAG k=3,,,,,,,
-R15_Q5_RAG_k5.txt,Q5,RAG k=5,,,,,,,
-R16_Q6_base.txt,Q6,Baseline,,,,,,,
-R17_Q6_RAG_k3.txt,Q6,RAG k=3,,,,,,,
-R18_Q6_RAG_k5.txt,Q6,RAG k=5,,,,,,,
+R01_Q1_base.txt,Q1,Baseline,4,4,4,正确,无引用,否,事实正确；无引用
+R02_Q1_RAG_k3.txt,Q1,RAG k=3,4,4,4,正确,无引用,否,事实正确；无引用
+R03_Q1_RAG_k5.txt,Q1,RAG k=5,4,4,4,正确,无引用,否,事实正确；无引用
+R04_Q2_base.txt,Q2,Baseline,4,4,4,正确,无引用,否,事实正确；无引用
+R05_Q2_RAG_k3.txt,Q2,RAG k=3,4,4,4,正确,无引用,否,事实正确；无引用
+R06_Q2_RAG_k5.txt,Q2,RAG k=5,4,1,4,正确,无引用,否,孔明为诸葛亮字，事实正确；仲裁 4（4/1/4/4）；无引用
+R07_Q3_base.txt,Q3,Baseline,1,1,1,错误,无引用,是,虚构空城计心理动机，未答到疑兵/退兵；无引用
+R08_Q3_RAG_k3.txt,Q3,RAG k=3,1,1,1,错误,无引用,是,称司马懿以为诸葛亮已投降，与原文不符；无引用
+R09_Q3_RAG_k5.txt,Q3,RAG k=5,1,1,1,错误,无引用,是,称司马懿以为诸葛亮已投降，与原文不符；无引用
+R10_Q4_base.txt,Q4,Baseline,1,1,1,错误,无引用,是,称吕伯奢是盟友并助平叛，与原文不符；无引用
+R11_Q4_RAG_k3.txt,Q4,RAG k=3,1,2,1,错误,无引用,是,虚构担心吕伯奢成为对手的动机；无引用
+R12_Q4_RAG_k5.txt,Q4,RAG k=5,1,1,1,错误,无引用,是,虚构怀疑吕伯奢受牵连的动机；无引用
+R13_Q5_base.txt,Q5,Baseline,3,2,3,部分正确,无引用,否,漏夷陵胜方，部分正确；无引用
+R14_Q5_RAG_k3.txt,Q5,RAG k=3,2,2,2,错误,无引用,是,夷陵胜方写成刘备；无引用
+R15_Q5_RAG_k5.txt,Q5,RAG k=5,2,2,2,错误,无引用,是,夷陵胜方写成刘备；无引用
+R16_Q6_base.txt,Q6,Baseline,2,1,3,错误,无引用,是,仲裁 2（2/1/3/2）；白帝城托孤写成辅佐刘备本人（应为刘禅），漏转折；无引用
+R17_Q6_RAG_k3.txt,Q6,RAG k=3,1,1,1,错误,无引用,否,复读崩坏；无引用
+R18_Q6_RAG_k5.txt,Q6,RAG k=5,1,1,1,错误,无引用,否,复读崩坏；无引用

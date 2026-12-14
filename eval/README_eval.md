@@ -3,6 +3,17 @@
 > 对象：`outputs/` 里 18 条 v1 答案（commit `b5ce5e8`）。
 > 分工：三位评委（简俊腾、谢炜健、周浩）只打 1–5 分；王鑫淮组织、合并、算 Kappa、填 Excel；第 4 人仲裁按组长要求找钟焕兴。
 
+## 最终结果（2026-12-14）
+
+- 54 分（18 条 × 3 评委）已收齐；`scoresheet.csv` 已填三档/引用/幻觉/备注。
+- Kappa：三对平均二次加权 **0.849**，未加权 0.746，Fleiss 0.746，观察一致率 83.3%。
+- 2 条仲裁：B09（R16 Q6 Baseline）2/1/3 → 钟焕兴 **2**；B13（R06 Q2 RAG k=5）4/1/4 → 钟焕兴 **4**。
+- 最终三档：正确 6、部分正确 1、错误 11；分条件：Baseline 2/1/3，RAG k=3 2/0/4，RAG k=5 2/0/4。
+- 引用：18/18 无引用，`citation_ok` 全为「无引用」；`引用正确率` 不能读成 0% 引用正确。
+- 幻觉：Baseline 3/6、RAG k=3 3/6、RAG k=5 3/6 判「是」。
+- Excel：`逐条输出` F–H 已填、I（要点覆盖）标「—」（本轮未评）；`盲评打分` D–F 已填。
+- `kappa_report.txt` 末尾追加了第 4 人仲裁结果；如果重跑 `kappa.py`，需要重新追加这一段。
+
 ## 一、文件清单
 
 | 文件 | 作用 | 谁看 |
@@ -12,6 +23,9 @@
 | `eval/judge_message.md` | 发给评委的说明，可直接复制 | 王鑫淮 |
 | `eval/blind_judge_A/B/C.csv` | 三位评委各自的盲评包（B01–B18） | 对应评委 |
 | `eval/blind_mapping.csv` | B 编号 → 原始文件/条件 | **只有王鑫淮** |
+| `eval/arbitration.csv` | 2 条待仲裁匿名包（B09/B13） | 第 4 人钟焕兴 |
+| `eval/arbitration_returned.csv` | 第 4 人仲裁回传结果 | 王鑫淮 |
+| `eval/arbitration_message.md` | 发给钟焕兴的仲裁说明 | 王鑫淮 |
 | `eval/outputs_manifest.csv` | 18 个答案文件的 SHA256，锁定版本 | 王鑫淮、组长 |
 | `eval/scores_blind.csv` | 合并后的 B 编号分数 + 极差 + 是否仲裁 | 王鑫淮 |
 | `eval/kappa_report.txt` | Kappa 主数字 + 分对明细 + 仲裁清单 + 解读 | 组长、报告 |
