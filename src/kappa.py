@@ -28,6 +28,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+import io
 import math
 import sys
 from pathlib import Path
@@ -42,9 +43,19 @@ JUDGE_KEYS = ("judge_a", "judge_b", "judge_c")
 # 读写
 # --------------------------------------------------------------------------- #
 def read_csv(path: Path) -> tuple[list[str], list[dict[str, str]]]:
-    with path.open("r", encoding="utf-8-sig", newline="") as handle:
-        reader = csv.DictReader(handle)
-        return list(reader.fieldnames or []), list(reader)
+    """先按 UTF-8 读；Excel 另存成 GBK 时自动回退到 GB18030。"""
+    data = path.read_bytes()
+    text = None
+    for encoding in ("utf-8-sig", "gb18030"):
+        try:
+            text = data.decode(encoding)
+            break
+        except UnicodeDecodeError:
+            continue
+    if text is None:
+        raise ValueError(f"{path} 既不是 UTF-8 也不是 GB18030 编码")
+    reader = csv.DictReader(io.StringIO(text, newline=""))
+    return list(reader.fieldnames or []), list(reader)
 
 
 def write_csv(path: Path, fieldnames: list[str], rows: list[dict]) -> None:
@@ -358,6 +369,15 @@ def main() -> None:
             "人话解读",
             "--------",
             interpret(avg_weighted),
+        ]
+    )
+    if missing:
+        lines.append(
+            f"注意：还有 {len(missing)} 条缺失，上面的 κ 只基于已完成的 "
+            f"{len(all_ids) - len(missing)} 条完整条目，不能当最终结论。"
+        )
+    lines.extend(
+        [
             "",
             "备注：报告只列 B 编号，不列条件/原始文件名；条件对应关系见 blind_mapping.csv。",
             "κ 基于 1–5 分；三档分类（正确/部分正确/错误）由组织者另行填写，不参与 κ。",
