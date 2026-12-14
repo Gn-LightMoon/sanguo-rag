@@ -1,0 +1,12 @@
+# 盲评映射表：只有评估负责人能看，不能进共享仓库
+blind_mapping.csv
+
+# 本地校准题配置：会把 B01–B03 对应到具体条件，不能进共享仓库
+calibration.txt
+
+# 合并后的 B 编号分数（中间产物）
+scores_blind.csv
+
+# 本地测试目录
+test/
+test_blank/
