@@ -219,9 +219,9 @@ def render_report(
         f"评测题数：{len(chosen.questions)}",
         f"被编码文本：{text_mode}",
         "相似度：余弦相似度（向量已 L2 归一化）",
-        "Recall@k：先逐题计算 gold 命中比例，再对 6 题取宏平均。",
+        f"Recall@k：先逐题计算 gold 命中比例，再对 {len(chosen.questions)} 题取宏平均。",
         "Hit@k：只要前 k 段至少命中 1 个 gold，该题记为 1。",
-        "MRR：首个 gold 段排名的倒数，6 题取平均；未命中记 0。",
+        f"MRR：首个 gold 段排名的倒数，{len(chosen.questions)} 题取平均；未命中记 0。",
         "",
         "汇总",
         "----",
@@ -286,7 +286,7 @@ def render_report(
         lines.append("Top-5 未命中题目（如实保留）：" + "；".join(examples))
 
     if runner_up is None:
-        conclusion = f"最终选 {chosen.model_name}，因为它是本次唯一完成的检索模型。"
+        conclusion = f"本次仅评测 {chosen.model_name}；未进行多模型选型。"
     else:
         delta = (chosen.recall_at_3 - runner_up.recall_at_3) * 100
         conclusion = (
