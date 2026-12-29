@@ -1,7 +1,8 @@
 # -*- coding: utf-8 -*-
-"""为 120 题扩展集准备人工抽查的盲评包。
+"""为 120 题扩展集准备人工抽查的盲评包（精简版）。
 
-抽样：P001, P007, P013, ... P115（每 6 题抽 1 题，共 20 题；3 条件 = 60 条）。
+抽样：P001, P013, P025, ... P109（每 12 题抽 1 题，共 10 题；3 条件 = 30 条）。
+只做二值判断（正确 / 错误），不要求 1–5 分，减轻评委工作量。
 不包含 condition；condition 只写入 blind_mapping.csv（本地、不提交）。
 """
 from __future__ import annotations
@@ -33,13 +34,13 @@ def write_csv(path: Path, rows: list[dict[str, str]], fields: list[str]) -> None
 def main() -> None:
     rows = read_csv(SCORES)
     by = {r["file"]: r for r in rows}
-    # 题目顺序：每 6 题抽 1 题，固定且可复现
-    sample_qids = [f"P{i:03d}" for i in range(1, 121, 6)]
-    assert len(sample_qids) == 20, len(sample_qids)
+    # 题目顺序：每 12 题抽 1 题，固定且可复现（10 题 × 3 条件 = 30 条）
+    sample_qids = [f"P{i:03d}" for i in range(1, 121, 12)]
+    assert len(sample_qids) == 10, len(sample_qids)
 
     selected = [r for r in rows if r["question_id"] in set(sample_qids)]
-    # 每个条件一条，应该 20 * 3 = 60
-    assert len(selected) == 60, len(selected)
+    # 每个条件一条，应该 10 * 3 = 30
+    assert len(selected) == 30, len(selected)
     random.Random(SEED).shuffle(selected)
 
     mapping = []
@@ -61,7 +62,7 @@ def main() -> None:
             "gold_answer": r["gold_answer"],
             "answer": lines[2] if len(lines) >= 3 else r["answer"],
             "citation": citation,
-            "score": "", "comment": "",
+            "verdict": "", "comment": "",
         })
 
     # question 文本在 auto_scores 里没有，从 questions_120.csv 补
@@ -70,7 +71,7 @@ def main() -> None:
     for r in blind_rows:
         r["question"] = qtext.get(r["question_id"], "")
 
-    fields = ["blind_id", "question_id", "question", "gold_answer", "answer", "citation", "score", "comment"]
+    fields = ["blind_id", "question_id", "question", "gold_answer", "answer", "citation", "verdict", "comment"]
     for tag in ("A", "B", "C"):
         write_csv(OUT / f"blind_judge_{tag}.csv", blind_rows, fields)
     # 映射表：本地，不提交（eval/.gitignore 已忽略 blind_mapping.csv）
