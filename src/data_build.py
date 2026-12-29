@@ -54,7 +54,9 @@ def read_text(path: Path) -> str:
     sys.exit(f"[错误] 读不了 {path}，试过 utf-8 / gb18030，另存为 UTF-8 再来。")
 
 
-def split_chapters(text: str) -> list[tuple[str, str]]:
+def split_chapters(
+    text: str, expected_chapters: int | None = None
+) -> list[tuple[str, str]]:
     lines = text.replace("\r\n", "\n").replace("\r", "\n").split("\n")
     chapters: list[tuple[str, list[str]]] = []
     for line in lines:
@@ -65,8 +67,13 @@ def split_chapters(text: str) -> list[tuple[str, str]]:
 
     if len(chapters) < 10:
         sys.exit(
-            f"[错误] 只找到 {len(chapters)} 回，正常应该有 120 回。\n"
+            f"[错误] 只找到 {len(chapters)} 回。\n"
             "       检查 TXT 里回目是不是写成「第五十回　…」这种一行一个的格式。"
+        )
+    if expected_chapters is not None and len(chapters) != expected_chapters:
+        sys.exit(
+            f"[错误] 找到 {len(chapters)} 回，预期 {expected_chapters} 回。\n"
+            "       请检查是否混入其他版本、目录或缺少回目；未写出任何文件。"
         )
 
     cleaned: list[tuple[str, str]] = []
@@ -172,6 +179,17 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--input", required=True, help="纯文本路径，例如 data/sanguo.txt")
     ap.add_argument("--out-dir", default="data", help="输出目录（默认 data）")
+    ap.add_argument(
+        "--name",
+        default="sanguo",
+        help="语料名（默认 sanguo）；西游用 xiyou，写出 <name>_chunks.csv",
+    )
+    ap.add_argument(
+        "--expected-chapters",
+        type=int,
+        default=120,
+        help="期望回数（三国 120，西游 100）",
+    )
     ap.add_argument("--min-chars", type=int, default=300)
     ap.add_argument("--max-chars", type=int, default=500)
     ap.add_argument("--overlap", type=int, default=50)
@@ -179,18 +197,29 @@ def main():
     ap.add_argument("--sample-rows", type=int, default=100)
     args = ap.parse_args()
 
+    corpus_name = args.name.strip().lower()
+    if not re.fullmatch(r"[a-z][a-z0-9_-]{0,39}", corpus_name):
+        sys.exit("[错误] --name 只能包含小写英文、数字、下划线或连字符，且以字母开头")
+
     src = Path(args.input)
     if not src.exists():
         sys.exit(f"[错误] 找不到 {src}，先把《三国演义》纯文本另存到这儿。")
 
     text = read_text(src)
-    chapters = split_chapters(text)
+    chapters = split_chapters(text, expected_chapters=args.expected_chapters)
     rows = build_chunks(chapters, args.min_chars, args.max_chars, args.overlap)
     if not rows:
         sys.exit("[错误] 一个 chunk 都没切出来，检查正文是不是空的。")
 
     out = Path(args.out_dir)
-    write_csv(out / "sanguo_chunks.csv", rows, ["chunk_id", "回目", "段号", "字数", "文本"])
+    chunks_path = out / f"{corpus_name}_chunks.csv"
+    write_csv(chunks_path, rows, ["chunk_id", "回目", "段号", "字数", "文本"])
+
+    if corpus_name != "sanguo":
+        validate(rows, chapters, text)
+        print(f"\n[完成] {corpus_name} 切分完成：{chunks_path}")
+        print("下一步：由数据负责人写对应的 questions / qrels；不要复用三国题面。")
+        return
 
     # 前 N 回的前 M 条，给周浩调代码
     sample = [r for r in rows if int(r["chunk_id"].split("-")[0]) <= args.sample_chapters][: args.sample_rows]

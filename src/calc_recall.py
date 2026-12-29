@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""Evaluate bge and text2vec on the six Sanguo retrieval questions.
+"""Evaluate retrieval on the Sanguo main set, expansion sets or Xiyou (H3).
 
 Metrics are macro-averaged over questions:
 
@@ -40,6 +40,12 @@ MODELS = (
     "BAAI/bge-small-zh-v1.5",
     "shibing624/text2vec-base-chinese",
 )
+
+REPORT_TITLES = {
+    "sanguo": "三国演义检索评测报告",
+    "xiyou": "西游记零样本迁移检索评测报告（H3）",
+}
+TOP5_COLUMNS = ("question_id", "rank", "chunk_id", "score", "回目", "文本")
 
 
 @dataclass(frozen=True)
@@ -198,10 +204,41 @@ def _pct(value: float) -> str:
     return f"{value * 100:.2f}%"
 
 
+def write_top5_csv(
+    path: Path,
+    questions: list[Question],
+    hits_by_question: dict[str, list[dict[str, Any]]],
+) -> None:
+    """Export the live top-5 ranking with source text for E2 noise authoring."""
+    rows: list[dict[str, Any]] = []
+    for question in questions:
+        hits = hits_by_question.get(question.question_id, [])
+        if len(hits) < 5:
+            raise ValueError(f"题目 {question.question_id} 不足 5 条检索结果")
+        for hit in hits[:5]:
+            rows.append(
+                {
+                    "question_id": question.question_id,
+                    "rank": int(hit["rank"]),
+                    "chunk_id": str(hit["chunk_id"]),
+                    "score": f"{float(hit['score']):.8f}",
+                    "回目": str(hit.get("chapter") or ""),
+                    "文本": str(hit.get("text") or ""),
+                }
+            )
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("w", encoding="utf-8-sig", newline="") as handle:
+        writer = csv.DictWriter(handle, fieldnames=TOP5_COLUMNS)
+        writer.writeheader()
+        writer.writerows(rows)
+    print(f"[Top-5] {path}  {len(rows)} 行")
+
+
 def render_report(
     scores: list[ModelScore],
     chunk_count: int,
     text_mode: str = DEFAULT_EMBEDDING_TEXT_MODE,
+    title: str = "三国演义检索评测报告",
 ) -> tuple[str, ModelScore]:
     ranked_models = sorted(
         scores,
@@ -212,8 +249,8 @@ def render_report(
     runner_up = ranked_models[1] if len(ranked_models) > 1 else None
 
     lines = [
-        "三国演义检索评测报告",
-        "====================",
+        title,
+        "=" * max(len(title), 20),
         "",
         f"语料 chunk 数：{chunk_count}",
         f"评测题数：{len(chosen.questions)}",
@@ -406,6 +443,16 @@ def _build_parser() -> argparse.ArgumentParser:
         help="建索引时编码的文本：body=仅正文；title_body=【回目】+正文",
     )
     parser.add_argument("--report", default=None)
+    parser.add_argument(
+        "--report-title",
+        default=None,
+        help="报告标题；默认按语料自动识别（三国 / 西游记）",
+    )
+    parser.add_argument(
+        "--top5-csv",
+        default=None,
+        help="把选中模型的逐题 Top-5 导出为 CSV（E2 噪声素材前置）",
+    )
     parser.add_argument("--screenshot", default=None)
     parser.add_argument("--local-files-only", action="store_true")
     parser.add_argument("--no-screenshot", action="store_true")
@@ -496,10 +543,19 @@ def main() -> None:
             scores,
             chunk_count,
             text_mode=args.embedding_text,
+            title=args.report_title
+            or REPORT_TITLES.get(corpus_slug, f"{corpus_slug} 检索评测报告"),
         )
         report_path.parent.mkdir(parents=True, exist_ok=True)
         report_path.write_text(report, encoding="utf-8")
         print(f"[报告] {report_path}")
+
+        if args.top5_csv:
+            write_top5_csv(
+                Path(args.top5_csv).resolve(),
+                questions,
+                hits_by_model[chosen.model_name],
+            )
 
         if not args.no_screenshot:
             screenshot_path = (

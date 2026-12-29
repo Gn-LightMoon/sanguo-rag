@@ -7,8 +7,11 @@ Example::
     python src/build_index.py --model bge
     python src/build_index.py --model text2vec
 
-The generated files live under cache/indices/<model>/ and are intentionally
-ignored by git: embeddings.npy, chunks.csv and metadata.json.
+The generated files live under cache/indices/<corpus>/<model>/ and are
+intentionally ignored by git: embeddings.npy, chunks.csv and metadata.json.
+
+``body`` is the frozen v1 protocol used by the main experiment and by the
+supplementary E1/E2/E3 runs.  ``title_body`` is the v2 retrieval ablation.
 """
 
 from __future__ import annotations
@@ -34,7 +37,7 @@ from retriever import (
 )
 
 EMBEDDING_TEXT_MODES = ("body", "title_body")
-DEFAULT_EMBEDDING_TEXT_MODE = "title_body"
+DEFAULT_EMBEDDING_TEXT_MODE = "body"
 
 
 def embedding_input(chunk: dict[str, Any], text_mode: str) -> str:

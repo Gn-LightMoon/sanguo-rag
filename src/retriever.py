@@ -9,6 +9,8 @@ The public API is intentionally small so the generation stage can import it::
 
 Each hit is a dict containing rank, chunk_id, score, text and the optional
 chapter metadata.  Embeddings use cosine similarity (normalised dot product).
+Index metadata is checked against both the requested model and text mode so a
+v2 ablation index cannot silently be used as the frozen v1 body index.
 """
 
 from __future__ import annotations
@@ -36,7 +38,8 @@ DEFAULT_MODELS = (
     "shibing624/text2vec-base-chinese",
 )
 
-_RETRIEVER_CACHE: dict[tuple[str, str, str], "Retriever"] = {}
+_RETRIEVER_CACHE: dict[tuple[str, str, str, str], "Retriever"] = {}
+INDEX_TEXT_MODES = ("body", "title_body")
 
 
 def resolve_model_name(model_name: str) -> str:
@@ -116,8 +119,14 @@ class Retriever:
         index_dir: str | Path | None,
         device: str = "cpu",
         local_files_only: bool = False,
+        text_mode: str = "body",
     ) -> None:
         self.model_name = resolve_model_name(model_name)
+        if text_mode not in INDEX_TEXT_MODES:
+            raise ValueError(
+                f"未知文本编码模式 {text_mode!r}，可选：{', '.join(INDEX_TEXT_MODES)}"
+            )
+        self.text_mode = text_mode
         self.index_dir = (
             Path(index_dir).resolve()
             if index_dir is not None
@@ -144,6 +153,14 @@ class Retriever:
             raise ValueError(
                 f"索引模型是 {indexed_model}，但请求的是 {self.model_name}；"
                 "请给每个模型使用独立目录或重新建索引。"
+            )
+        # Early v1 indexes predate the metadata field and therefore mean body.
+        indexed_mode = str(self.metadata.get("text_mode") or "body")
+        if indexed_mode != self.text_mode:
+            raise ValueError(
+                f"索引口径是 {indexed_mode}，但请求的是 {self.text_mode}：{self.index_dir}；"
+                "请重新运行 build_index.py --embedding-text "
+                f"{self.text_mode}，不要混用 v1 正文索引与 v2 回目拼接索引。"
             )
 
         self.embeddings = np.load(embeddings_path, mmap_mode="r")
@@ -211,6 +228,7 @@ def get_retriever(
     index_dir: str | Path | None = None,
     device: str = "cpu",
     local_files_only: bool = False,
+    text_mode: str = "body",
 ) -> Retriever:
     """Return a process-local cached retriever for repeated application calls."""
     resolved_model = resolve_model_name(model_name)
@@ -219,7 +237,7 @@ def get_retriever(
         if index_dir is not None
         else default_index_dir(resolved_model).resolve()
     )
-    key = (str(resolved_index), resolved_model, device)
+    key = (str(resolved_index), resolved_model, device, text_mode)
     retriever = _RETRIEVER_CACHE.get(key)
     if retriever is None:
         retriever = Retriever(
@@ -227,6 +245,7 @@ def get_retriever(
             resolved_index,
             device=device,
             local_files_only=local_files_only,
+            text_mode=text_mode,
         )
         _RETRIEVER_CACHE[key] = retriever
     return retriever
@@ -239,6 +258,7 @@ def retrieve(
     index_dir: str | Path | None = None,
     device: str = "cpu",
     local_files_only: bool = False,
+    text_mode: str = "body",
 ) -> list[dict[str, Any]]:
     """Return top-k chunks with chunk_id, cosine score and source text."""
     retriever = get_retriever(
@@ -246,6 +266,7 @@ def retrieve(
         index_dir=index_dir,
         device=device,
         local_files_only=local_files_only,
+        text_mode=text_mode,
     )
     return retriever.search(question, top_k=top_k)
 
@@ -262,6 +283,12 @@ def _build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--index-dir", default=None)
     parser.add_argument("--device", default="cpu", help="cpu / cuda")
     parser.add_argument("--local-files-only", action="store_true")
+    parser.add_argument(
+        "--embedding-text",
+        choices=INDEX_TEXT_MODES,
+        default="body",
+        help="索引口径：body=v1 正文（默认）；title_body=v2 消融",
+    )
     return parser
 
 
@@ -275,12 +302,14 @@ def main() -> None:
             index_dir=args.index_dir,
             device=args.device,
             local_files_only=args.local_files_only,
+            text_mode=args.embedding_text,
         )
     except (FileNotFoundError, RuntimeError, ValueError) as exc:
         sys.exit(f"[错误] {exc}")
 
     print(f"问题：{args.question}")
     print(f"模型：{resolve_model_name(args.model)}")
+    print(f"编码口径：{args.embedding_text}")
     for hit in hits:
         preview = hit["text"].replace("\n", " ")[:100]
         print(
