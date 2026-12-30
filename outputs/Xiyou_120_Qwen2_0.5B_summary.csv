@@ -1,0 +1,7 @@
+﻿before,after,metric,n,before_hits,after_hits,delta_pp,gain,loss,both,neither,p_exact
+base,RAG_k3,contains_v2,120,9,14,4.17,9,4,5,102,0.266845703125
+base,RAG_k3,contains_strict,120,9,14,4.17,9,4,5,102,0.266845703125
+base,RAG_k5,contains_v2,120,9,19,8.33,13,3,6,98,0.021270751953125
+base,RAG_k5,contains_strict,120,9,19,8.33,13,3,6,98,0.021270751953125
+RAG_k3,RAG_k5,contains_v2,120,14,19,4.17,9,4,10,97,0.266845703125
+RAG_k3,RAG_k5,contains_strict,120,14,19,4.17,9,4,10,97,0.266845703125
