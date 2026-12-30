@@ -1,0 +1,28 @@
+H2 配对比较报告
+====================
+
+范围：120 题；clean = 纯 RAG k=5（Qwen2-0.5B）；noise = H2 Top-5 噪声。
+方法：按 question_id 配对；使用 v2 评分脚本 src/auto_eval_v2.py；主指标 contains_v2（二值）。
+
+核对：
+- clean 答案 == 纯 RAG k=5 答案：120/120
+- 重算 v2 contains == H2 CSV 的 v2 列：120/120
+
+结果：
+- clean contains_v2：36/120 = 30.00%
+- noise contains_v2：8/120 = 6.67%
+- 差值（noise - clean）：-23.33 个百分点
+
+配对四格：
+- both 包含：8
+- 仅 clean 包含（损失）：28
+- 仅 noise 包含（增益）：0
+- 都不包含：84
+
+精确双侧 McNemar p = 7.45e-09（不一致：clean-only=28，noise-only=0）
+
+结论：
+H2 在该自动 v2 指标上成立：H2 噪声显著降低答案包含率。
+28 个不一致对全部是损失（clean=1、noise=0），没有 noise-only 增益。
+
+注意：这是自动 contains_v2 结果，不是人工事实准确率。
