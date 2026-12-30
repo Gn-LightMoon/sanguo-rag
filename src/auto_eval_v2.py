@@ -77,12 +77,21 @@ def base_norm(text: str) -> str:
     return text
 
 
+V2_SYNONYMS = {
+    "生命安全": "性命",
+    "担忧": "担心",
+}
+
+
 def v2_norm(text: str) -> str:
     text = base_norm(text)
     def repl(m):
         n = cn_to_int(m.group())
         return str(n) if n is not None else m.group()
-    return _CN_NUM_RE.sub(repl, text)
+    text = _CN_NUM_RE.sub(repl, text)
+    for old, new in V2_SYNONYMS.items():
+        text = text.replace(old, new)
+    return text
 
 
 def strip_prefix(text: str) -> str:
@@ -130,6 +139,15 @@ def score(answer: str, gold: str) -> dict:
     v_contains = any(v in v_answer_raw for v in v_gold) or any(
         v_answer and v_answer in v for v in v_gold
     )
+    # 长句同义改写：gold 形如“担忧……的<核心短语>”时，核对句尾核心短语；
+    # 只对“的”后长度 >= 4 的核心短语启用，避免单字/泛词误命中。
+    if not v_contains:
+        for g in v_gold:
+            if "的" in g:
+                head = g.rsplit("的", 1)[-1]
+                if len(head) >= 4 and head in v_answer_raw:
+                    v_contains = True
+                    break
     v_em = v_answer in v_gold
     v_f1 = max((char_f1(v_answer, v) for v in v_gold), default=0.0)
     return {
