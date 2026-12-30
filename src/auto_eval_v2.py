@@ -125,6 +125,21 @@ def char_f1(a: str, g: str) -> float:
     return 2 * p * r / (p + r)
 
 
+def short_core_match(answer: str, gold: str) -> bool:
+    """短答至少要是 gold 的前缀/后缀，且长度不能只是极短片段。
+
+    允许：金/黄金、三通/三通鼓、第五/第五子、先锋/前部先锋、红色/火炭般的红色。
+    拒绝：侯/汉寿亭侯、字/司马徽字德操、曹操/怕曹操发现…、10/十个人一个月的口粮。
+    """
+    if not answer or not gold:
+        return False
+    if not (gold.startswith(answer) or gold.endswith(answer)):
+        return False
+    if len(answer) == 1:
+        return len(answer) * 2 >= len(gold)  # 单字仅允许接近整体（如 金/黄金）
+    return len(answer) * 3 >= len(gold)      # 至少占核心短语的 1/3
+
+
 def score(answer: str, gold: str) -> dict:
     s_answer = base_norm(answer)
     s_gold = variants(gold, base_norm)
@@ -135,9 +150,9 @@ def score(answer: str, gold: str) -> dict:
     v_answer_raw = v2_norm(answer)
     v_answer = strip_prefix(v_answer_raw)
     v_gold = variants(gold, v2_norm)
-    # 严格包含 + 短答是 gold 的等价缩写（如 金 / 黄金、红色 / 火炭般的红色）
+    # 严格包含 + 受限短答（前缀/后缀且占足够比例）
     v_contains = any(v in v_answer_raw for v in v_gold) or any(
-        v_answer and v_answer in v for v in v_gold
+        short_core_match(v_answer, v) for v in v_gold
     )
     # 长句同义改写：gold 形如“担忧……的<核心短语>”时，核对句尾核心短语；
     # 只对“的”后长度 >= 4 的核心短语启用，避免单字/泛词误命中。
