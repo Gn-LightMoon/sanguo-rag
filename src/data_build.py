@@ -134,6 +134,81 @@ def build_chunks(chapters, min_chars=300, max_chars=500, overlap=50):
     return rows
 
 
+def _locate_chapter_chunks(chapter_body, rows):
+    """Locate each chunk in its cleaned chapter body, preserving overlap order."""
+    starts, ends = [], []
+    cur = 0
+    for row in rows:
+        text = row["文本"]
+        pos = chapter_body.find(text, cur)
+        if pos < 0:
+            raise ValueError(f"找不到 chunk 文本：{row['chunk_id']}")
+        starts.append(pos)
+        ends.append(pos + len(text))
+        cur = pos + 1
+    return starts, ends
+
+
+def _split_tail(body, start_pos, count, overlap, min_chars, max_chars):
+    """Redistribute the final ``count`` chunks while preserving overlap."""
+    n = len(body)
+    s = start_pos
+    pieces = []
+    for offset in range(count):
+        remaining = count - offset - 1
+        if remaining == 0:
+            end = n
+            if not (min_chars <= end - s <= max_chars):
+                raise ValueError(f"尾段长度不合法：{end - s}")
+        else:
+            min_rem_span = min_chars * remaining - overlap * (remaining - 1)
+            max_rem_span = max_chars * remaining - overlap * (remaining - 1)
+            lo = max(s + min_chars, n + overlap - max_rem_span)
+            hi = min(s + max_chars, n, n + overlap - min_rem_span)
+            candidates = [i for i in range(lo, hi + 1) if body[i - 1] in SENT_END]
+            if not candidates:
+                candidates = list(range(lo, hi + 1))
+            target = s + (n - s + overlap * (count - 1)) / count
+            end = min(candidates, key=lambda x: abs(x - target))
+        pieces.append(body[s:end].strip())
+        s = end - overlap
+    return pieces
+
+
+def balance_short_tails(chapters, rows, min_chars=300, max_chars=500, overlap=50):
+    """Rebalance chapter tails so every chunk stays inside the length range.
+
+    This is used for new corpora such as Xiyou.  The frozen Sanguo corpus keeps
+    its original chunks and is never passed through this function.
+    """
+    grouped = []
+    for row in rows:
+        chapter_no = int(row["chunk_id"].split("-")[0])
+        if not grouped or grouped[-1][0] != chapter_no:
+            grouped.append((chapter_no, []))
+        grouped[-1][1].append(row)
+
+    for chapter_no, chapter_rows in grouped:
+        if len(chapter_rows[-1]["文本"]) >= min_chars:
+            continue
+        body = chapters[chapter_no - 1][1]
+        starts, _ = _locate_chapter_chunks(body, chapter_rows)
+        n = len(body)
+        count = None
+        for candidate in range(2, len(chapter_rows) + 1):
+            span = n - starts[-candidate]
+            if min_chars * candidate - overlap * (candidate - 1) <= span <= max_chars * candidate - overlap * (candidate - 1):
+                count = candidate
+                break
+        if count is None:
+            raise ValueError(f"第 {chapter_no} 回无法在 {min_chars}–{max_chars} 字内重排尾段")
+        pieces = _split_tail(body, starts[-count], count, overlap, min_chars, max_chars)
+        for row, piece in zip(chapter_rows[-count:], pieces):
+            row["文本"] = piece
+            row["字数"] = len(piece)
+    return rows
+
+
 def write_csv(path: Path, rows, fieldnames):
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("w", encoding="utf-8-sig", newline="") as f:
@@ -210,6 +285,16 @@ def main():
     rows = build_chunks(chapters, args.min_chars, args.max_chars, args.overlap)
     if not rows:
         sys.exit("[错误] 一个 chunk 都没切出来，检查正文是不是空的。")
+
+    # Sanguo 的 1398 段是冻结基准，保持原切分；新语料把不足 min_chars 的
+    # 回末尾段在同回内重排，保证每一段都在任务约定的 300–500 字内。
+    if corpus_name != "sanguo":
+        try:
+            rows = balance_short_tails(
+                chapters, rows, args.min_chars, args.max_chars, args.overlap
+            )
+        except ValueError as exc:
+            sys.exit(f"[错误] {exc}")
 
     out = Path(args.out_dir)
     chunks_path = out / f"{corpus_name}_chunks.csv"
