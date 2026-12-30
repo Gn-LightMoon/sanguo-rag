@@ -1,0 +1,7 @@
+自动 v2 包含率配对统计；N=120 题；
+Baseline: 1/120 = 0.83%
+RAG k=3: 35/120 = 29.17%
+RAG k=5: 35/120 = 29.17%
+Baseline vs RAG k=3: diff=+28.33pp  CI=[+20.00,+36.67]  p=1.16e-10  b01=34 b10=0
+Baseline vs RAG k=5: diff=+28.33pp  CI=[+20.00,+36.67]  p=1.16e-10  b01=34 b10=0
+RAG k=3 vs RAG k=5: diff=+0.00pp  CI=[-5.00,+5.00]  p=1  b01=5 b10=5
